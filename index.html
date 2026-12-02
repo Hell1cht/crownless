@@ -603,7 +603,7 @@
                             <span class="font-cinzel text-xs font-bold text-[#e5c16c]">
                                 <i class="fa-solid fa-users-between-lines mr-1"></i> YEDEK &amp; TAKVİYE HAVUZU (Boş Hatlara Tıkla)
                             </span>
-                            <span id="battle-pool-count" class="text-[10px] font-ui text-emerald-300">Sağ çıkanlar +1 Gazi XP kazanır!</span>
+                            <span id="battle-pool-count" class="text-[10px] font-ui text-emerald-300">Sağ çıkanlar +3 Gazi XP kazanır!</span>
                         </div>
                         <div id="battle-roster" class="flex flex-wrap gap-2"></div>
                     </div>
@@ -622,7 +622,7 @@
 
             <div class="bg-[#120d14] px-5 py-3 border-t border-[#6b4e1d] flex flex-wrap items-center justify-between gap-2">
                 <div class="text-xs font-ui text-[#b5a68c]">
-                    Piyade &gt; Süvari &gt; Okçu &gt; Piyade (+2). Kuşatmada boş savunma hatlarını <strong>Kale Garnizonu (1d6 + Sur)</strong> savunur. Hatlar boşaldıkça arkadan takviye yapılır!
+                    Piyade &gt; Süvari &gt; Okçu &gt; Piyade (+2). Her birlik <strong>1d6 + Seviye (+1/+2/+3)</strong> atar. Kuşatmada boş savunma hatlarını <strong>Kale Garnizonu (1d6 + Sur)</strong> savunur.
                 </div>
                 <div class="flex items-center gap-2" id="battle-footer-buttons"></div>
             </div>
@@ -1058,8 +1058,7 @@
             demirocagi:{ id: 'demirocagi',name: 'Demir Ocağı',           icon: 'fa-hammer',       maxPerCastle: 4, primaryRes: 'wood', baseCost: { wood: 3, gold: 2, livestock: 2 },            badge: '+1/+2/+3/+4 Demir / Tur',  resBoost: 'iron',      amount: 1, econ: true },
             ahir:      { id: 'ahir',      name: 'Ahır & Haralar',        icon: 'fa-horse',        maxPerCastle: 4, primaryRes: 'wood', baseCost: { wood: 3, food: 2, gold: 2 },                 badge: '+1/+2/+3/+4 Hayvan / Tur', resBoost: 'livestock', amount: 1, econ: true },
             darphane:  { id: 'darphane',  name: 'Darphane',              icon: 'fa-coins',        maxPerCastle: 4, primaryRes: 'iron', baseCost: { iron: 3, wood: 3, gold: 2 },                 badge: '+1/+2/+3/+4 Altın / Tur',  resBoost: 'gold',      amount: 1, econ: true },
-            sur:       { id: 'sur',       name: 'Taş Sur',               icon: 'fa-fort-awesome', maxPerCastle: 2, primaryRes: 'wood', baseCost: { wood: 4, iron: 3, gold: 3 },                 badge: '+1 Kuşatma Savunması',      resBoost: null,        amount: 1, econ: false },
-            kisla:     { id: 'kisla',     name: 'Kışla & Dövme Ocağı',   icon: 'fa-dumbbell',     maxPerCastle: 1, primaryRes: 'iron', baseCost: { iron: 4, wood: 3, gold: 3, livestock: 2 },   badge: 'Yeni Birlik +1 XP',         resBoost: null,        amount: 1, econ: false }
+            sur:       { id: 'sur',       name: 'Taş Sur',               icon: 'fa-fort-awesome', maxPerCastle: 2, primaryRes: 'wood', baseCost: { wood: 4, iron: 3, gold: 3 },                 badge: '+1 Kuşatma Savunması',      resBoost: null,        amount: 1, econ: false }
         };
 
         function getBuildingBadgeText(b, countHere) {
@@ -1078,11 +1077,12 @@
             suvari: { id: 'suvari', name: 'Süvari', icon: 'fa-horse-head', beats: 'okcu',   cost: { gold: 1, livestock: 3, iron: 2 }, upkeepText: '-1 Erzak, -1 Hayvan', color: 'text-amber-300',   bg: 'bg-amber-950/70 border-amber-700' }
         };
 
+        const UNIT_XP_TRAIN_COST = { gold: 2, iron: 2, food: 2 };
+
         const UNIFIED_DRAW_COST = { gold: 2, food: 2, wood: 1, iron: 1 };
-        const MAX_HAND_SIZE = 7;
 
         const ADVANTAGE_CARDS = [
-            // ENTRİKA KARTLARI (%35 — 10 Kart)
+            // ENTRİKA KARTLARI (%30 — 10 Kart)
             { id: 'hazine_hirsizi',     category: 'entrika', name: 'Hazine Hırsızlığı',  icon: 'fa-sack-dollar',   desc: 'Hedef hanedandan 2 Altın ve 2 Demir çalar.' },
             { id: 'ahir_baskini',       category: 'entrika', name: 'Ahır Baskını',       icon: 'fa-horse',         desc: 'Hedef hanedandan 2 Hayvan ve 2 Erzak çalar.' },
             { id: 'kereste_kundakcisi', category: 'entrika', name: 'Kereste Kundakçısı', icon: 'fa-fire-flame-simple', desc: 'Hedef hanedanın 3 Odununu yakar ve 1 Odun çalar.' },
@@ -1094,38 +1094,45 @@
             { id: 'rusvet_firar',       category: 'entrika', name: 'Rüşvet ve Firar',    icon: 'fa-hand-holding-dollar', desc: 'Hedefin 1 rastgele birliğini rüşvetle senin orduna çeker!' },
             { id: 'sahte_emir',         category: 'entrika', name: 'Sahte Emir',         icon: 'fa-scroll',        desc: 'Hedef kaleyi 2 tur Sarsılmış (-1 Savunma) yapar ve rakipten 1 avantaj kartı yakar.' },
 
-            // ARAZİ SAVAŞ KARTLARI (%35 — 11 Kart)
-            { id: 'dag',          category: 'arazi', name: 'Dağ',                icon: 'fa-mountain',          desc: 'Arazi Savaşında tüm Okçulara Zar Avantajı (2d6 yüksek) verir.' },
-            { id: 'sis',          category: 'arazi', name: 'Sis',                icon: 'fa-smog',              desc: 'Arazi Savaşında tüm Okçulara Zar Dezavantajı (2d6 düşük) verir.' },
-            { id: 'ova',          category: 'arazi', name: 'Ova',                icon: 'fa-wind',              desc: 'Arazi Savaşında tüm Süvarilere Zar Avantajı (2d6 yüksek) verir.' },
-            { id: 'nehir',        category: 'arazi', name: 'Nehir',              icon: 'fa-water',             desc: 'Arazi Savaşında tüm Süvarilere Zar Dezavantajı (2d6 düşük) verir.' },
-            { id: 'orman',        category: 'arazi', name: 'Orman',              icon: 'fa-tree',              desc: 'Arazi Savaşında tüm Piyadelere Zar Avantajı (2d6 yüksek) verir.' },
-            { id: 'bataklik',     category: 'arazi', name: 'Bataklık',           icon: 'fa-icicles',           desc: 'Arazi Savaşında tüm Piyadelere Zar Dezavantajı (2d6 düşük) verir.' },
-            { id: 'sol_kusatma',  category: 'arazi', name: 'Sol Kanat Kuşatması', icon: 'fa-arrow-left',       desc: 'Arazi Savaşında Sol Kanat birliğine +3 güç verir.' },
-            { id: 'sag_cevirme',  category: 'arazi', name: 'Sağ Kanat Çevirmesi', icon: 'fa-arrow-right',      desc: 'Arazi Savaşında Sağ Kanat birliğine +3 güç verir.' },
-            { id: 'cift_kanat',   category: 'arazi', name: 'Çift Kanat Kıskacı',  icon: 'fa-arrows-left-right', desc: 'Arazi Savaşında Sol ve Sağ kanatlara +2 güç verir.' },
-            { id: 'pusu',         category: 'arazi', name: 'Pusu',                icon: 'fa-eye-low-vision',   desc: 'Arazi Savaşında Merkez hattına +2 güç verir.' },
-            { id: 'savas_borusu', category: 'arazi', name: 'Savaş Borusu',        icon: 'fa-bullhorn',         desc: 'Arazi Savaşında tüm 3 hatta +1 güç verir.' },
+            // ARAZİ SAVAŞ KARTLARI (%25 — 10 Kart — Hattın arkasına açık konur, o hatta etki eder)
+            { id: 'dag',            category: 'arazi', name: 'Dağ',             icon: 'fa-mountain',       desc: 'Bu hatta Okçulara Zar Avantajı (2d6 yüksek) verir.' },
+            { id: 'sis',            category: 'arazi', name: 'Sis',             icon: 'fa-smog',           desc: 'Bu hatta Okçulara Zar Dezavantajı (2d6 düşük) verir.' },
+            { id: 'ova',            category: 'arazi', name: 'Ova',             icon: 'fa-wind',           desc: 'Bu hatta Süvarilere Zar Avantajı (2d6 yüksek) verir.' },
+            { id: 'nehir',          category: 'arazi', name: 'Nehir',           icon: 'fa-water',          desc: 'Bu hatta Süvarilere Zar Dezavantajı (2d6 düşük) verir.' },
+            { id: 'orman',          category: 'arazi', name: 'Orman',           icon: 'fa-tree',           desc: 'Bu hatta Piyadelere Zar Avantajı (2d6 yüksek) verir.' },
+            { id: 'bataklik',       category: 'arazi', name: 'Bataklık',        icon: 'fa-icicles',        desc: 'Bu hatta Piyadelere Zar Dezavantajı (2d6 düşük) verir.' },
+            { id: 'pusu',           category: 'arazi', name: 'Pusu',            icon: 'fa-eye-low-vision', desc: 'Bu hattaki birliğine +3 Güç verir.' },
+            { id: 'kalkan_duvari',  category: 'arazi', name: 'Kalkan Duvarı',   icon: 'fa-shield',         desc: 'Bu hattaki Piyadeye +3 Güç verir.' },
+            { id: 'hucum_borusu',   category: 'arazi', name: 'Hücum Borusu',    icon: 'fa-bullhorn',       desc: 'Bu hattaki Süvariye +3 Güç verir.' },
+            { id: 'keskin_nisanci', category: 'arazi', name: 'Keskin Nişancı',  icon: 'fa-crosshairs',     desc: 'Bu hattaki Okçuya +3 Güç verir.' },
 
-            // KUŞATMA SAVAŞ KARTLARI (%30 — 10 Kart)
-            { id: 'kocbasi',             category: 'kusatma', name: 'Koçbaşı',               icon: 'fa-hammer',          desc: 'Kuşatma Aleti: Kalenin tüm Sur bonusunu sıfırlar.' },
-            { id: 'kusatma_kulesi',      category: 'kusatma', name: 'Kuşatma Kulesi',        icon: 'fa-chess-rook',      desc: 'Kuşatma Aleti: Kuşatmada tüm Piyade hatlarına +2 güç verir.' },
-            { id: 'mancinik',            category: 'kusatma', name: 'Mancınık',              icon: 'fa-meteor',          desc: 'Kuşatma Aleti: Sol ve Merkez hatlara +2 güç, rakip surunu -1 azaltır.' },
-            { id: 'tribuse',             category: 'kusatma', name: 'Tribüşe',               icon: 'fa-bomb',            desc: 'Ağır Kuşatma Aleti: Tüm 3 hatta +1 güç ve kale surunu -2 azaltır.' },
-            { id: 'balista',             category: 'kusatma', name: 'Balista',               icon: 'fa-crosshairs',      desc: 'Kuşatma Aleti: Okçu hatlarına +2 güç, Sol ve Sağ kanatlara +1 güç.' },
-            { id: 'sol_burc',            category: 'kusatma', name: 'Sol Burç Yıkımı',       icon: 'fa-arrow-left',      desc: 'Kuşatmada Sol Kanat birliğine +3 güç ve bu hatta rakip surunu yok sayar.' },
-            { id: 'sag_burc',            category: 'kusatma', name: 'Sağ Burç Merdivenleri', icon: 'fa-arrow-right',     desc: 'Kuşatmada Sağ Kanat birliğine +3 güç ve bu hatta rakip surunu yok sayar.' },
-            { id: 'cifte_kanat_kusatma', category: 'kusatma', name: 'Çifte Koçbaşı',         icon: 'fa-arrows-left-right', desc: 'Kuşatmada Sol ve Sağ kanatlara +2 güç verir.' },
-            { id: 'alevli_oklar',        category: 'kusatma', name: 'Alevli Oklar',          icon: 'fa-fire-flame-curved', desc: 'Kuşatmada Merkez hatta +2 güç ve rakip savunması -1.' },
-            { id: 'lagimcilar',          category: 'kusatma', name: 'Lağımcılar',            icon: 'fa-person-digging',  desc: 'Kuşatmada Merkez hattına +3 güç verir.' }
+            // KUŞATMA SALDIRI KARTLARI (%25 — 8 Kart — Sadece kuşatmada SALDIRAN kullanır)
+            { id: 'kocbasi',          category: 'kusatma_saldiri', name: 'Koçbaşı',           icon: 'fa-hammer',             desc: 'Saldırı: Bu hatta Sur savunmasını sıfırlar ve +1 Güç verir.' },
+            { id: 'kusatma_kulesi',   category: 'kusatma_saldiri', name: 'Kuşatma Kulesi',    icon: 'fa-chess-rook',         desc: 'Saldırı: Bu hattaki Piyadeye +3 Güç verir ve Suru yok sayar.' },
+            { id: 'mancinik',         category: 'kusatma_saldiri', name: 'Mancınık',          icon: 'fa-meteor',             desc: 'Saldırı: Bu hatta +2 Güç verir ve Sur savunmasını -1 azaltır.' },
+            { id: 'tribuse',          category: 'kusatma_saldiri', name: 'Tribüşe',           icon: 'fa-bomb',               desc: 'Saldırı: Bu hatta +3 Güç verir ve Sur savunmasını -2 azaltır.' },
+            { id: 'balista',          category: 'kusatma_saldiri', name: 'Saldırı Balistası', icon: 'fa-crosshairs',         desc: 'Saldırı: Bu hattaki Okçuya +3 Güç verir.' },
+            { id: 'alevli_oklar',     category: 'kusatma_saldiri', name: 'Alevli Oklar',      icon: 'fa-fire-flame-curved',  desc: 'Saldırı: Bu hatta +2 Güç verir ve savunana -1 Güç uygular.' },
+            { id: 'lagimcilar',       category: 'kusatma_saldiri', name: 'Lağımcılar',        icon: 'fa-person-digging',     desc: 'Saldırı: Bu hatta Suru tamamen yok sayar ve +2 Güç verir.' },
+            { id: 'burc_merdiveni',   category: 'kusatma_saldiri', name: 'Burç Merdivenleri', icon: 'fa-stairs',             desc: 'Saldırı: Bu hatta +2 Güç ve Zar Avantajı (2d6 yüksek) verir.' },
+
+            // KALE SAVUNMA KARTLARI (%20 — 8 Kart — Sadece kuşatmada SAVUNAN kullanır)
+            { id: 'kizgin_yag',       category: 'kusatma_savunma', name: 'Kızgın Yağ',        icon: 'fa-fire',               desc: 'Savunma: Bu hatta saldıran birliğe -3 Güç uygular.' },
+            { id: 'mazgal_okculari',  category: 'kusatma_savunma', name: 'Mazgal Okçuları',   icon: 'fa-bullseye',           desc: 'Savunma: Bu hattaki Okçuya veya Garnizona +3 Güç verir.' },
+            { id: 'asma_kapi',        category: 'kusatma_savunma', name: 'Demir Asma Kapı',   icon: 'fa-dungeon',            desc: 'Savunma: Bu hatta +3 ekstra Sur savunması ekler.' },
+            { id: 'hendek_kazik',     category: 'kusatma_savunma', name: 'Hendek & Kazıklar', icon: 'fa-water',              desc: 'Savunma: Bu hatta saldıran Piyade/Süvariye Zar Dezavantajı verir.' },
+            { id: 'sur_atesi',        category: 'kusatma_savunma', name: 'Sur Ateşi',         icon: 'fa-fire-flame-simple',  desc: 'Savunma: Saldırana -2 Güç uygular, savunana +1 Güç verir.' },
+            { id: 'kale_balistasi',   category: 'kusatma_savunma', name: 'Kale Balistası',    icon: 'fa-crosshairs',         desc: 'Savunma: Saldırana -2 Güç uygular, Okçu/Garnizona +2 Güç verir.' },
+            { id: 'kaya_yuvarlama',   category: 'kusatma_savunma', name: 'Kaya Yuvarlama',    icon: 'fa-hill-rockslide',     desc: 'Savunma: Saldıran Piyadeye -3 Güç, diğerlerine -2 Güç uygular.' },
+            { id: 'son_direnis',      category: 'kusatma_savunma', name: 'Son Direniş',       icon: 'fa-shield-halved',      desc: 'Savunma: Bu hatta +2 Güç ve Zar Avantajı (2d6 yüksek) verir.' }
         ];
 
         function drawWeightedCard(house) {
-            if (house.hand.length >= MAX_HAND_SIZE) return null;
             const r = Math.random();
             let cat = 'entrika';
-            if (r >= 0.35 && r < 0.70) cat = 'arazi';
-            else if (r >= 0.70) cat = 'kusatma';
+            if (r >= 0.30 && r < 0.55) cat = 'arazi';
+            else if (r >= 0.55 && r < 0.80) cat = 'kusatma_saldiri';
+            else if (r >= 0.80) cat = 'kusatma_savunma';
             const pool = ADVANTAGE_CARDS.filter(c => c.category === cat);
             const tpl = pool[Math.floor(Math.random() * pool.length)];
             const card = { ...tpl, uid: 'c_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6) };
@@ -1288,8 +1295,8 @@
                             p.res.gold -= 2; p.res.wood -= 2;
                             if (roll <= 2) return { type: 'danger', text: `Hatalı Çizim! (Zar: ${roll}) Mühendis parayı alıp kaçtı.` };
                             let cardName = '';
-                            if (p.hand.length < MAX_HAND_SIZE) {
-                                const pool = ADVANTAGE_CARDS.filter(c => c.category === 'kusatma');
+                            {
+                                const pool = ADVANTAGE_CARDS.filter(c => c.category === 'kusatma_saldiri');
                                 const tpl = pool[Math.floor(Math.random() * pool.length)];
                                 const card = { ...tpl, uid: 'c_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6) };
                                 p.hand.push(card);
@@ -1337,7 +1344,7 @@
                             if (roll <= 4) { p.res.iron += 3; p.res.livestock += 2; return { type: 'success', text: `Gizli Sevkiyat! (Zar: ${roll}) +3 Demir ve +2 Hayvan.` }; }
                             p.army.push(createUnit('piyade', XP_LVL2));
                             let cName = '';
-                            if (p.hand.length < MAX_HAND_SIZE) {
+                            {
                                 const pool = ADVANTAGE_CARDS.filter(c => c.category === 'entrika');
                                 const tpl = pool[Math.floor(Math.random() * pool.length)];
                                 const card = { ...tpl, uid: 'c_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6) };
@@ -1527,7 +1534,24 @@
 
         function createUnit(type, startXP = 0) {
             const lvl = startXP >= XP_LVL3 ? 3 : (startXP >= XP_LVL2 ? 2 : 1);
-            return { id: unitIdCounter++, type, xp: startXP, level: lvl };
+            return { id: unitIdCounter++, type, xp: startXP, level: lvl, restTurns: 0 };
+        }
+
+        function isUnitReady(u) {
+            return (u.restTurns || 0) <= 0;
+        }
+
+        function getReadyUnits(houseId) {
+            const h = state.houses[houseId];
+            return h ? h.army.filter(isUnitReady) : [];
+        }
+
+        function tickHouseRestTurns(houseId) {
+            const h = state.houses[houseId];
+            if (!h) return;
+            h.army.forEach(u => {
+                if ((u.restTurns || 0) > 0) u.restTurns -= 1;
+            });
         }
 
         function gainUnitXP(u, amount = 1, silent = false) {
@@ -2129,6 +2153,7 @@
                 const meId = getMeId();
                 getCastlesOfHouse(meId).forEach(c => { if (c.shakenTurns > 0) c.shakenTurns--; });
                 applyTurnEconomyAndUpkeep(meId, true);
+                tickHouseRestTurns(meId);
                 state.houses[meId].army.forEach(u => gainUnitXP(u, 1, false));
             }
             renderAll();
@@ -2170,7 +2195,7 @@
                     startOwner: c.startOwner,
                     ownerId: c.startOwner,
                     shakenTurns: 0,
-                    buildings: { tarla: 0, kereste: 0, demirocagi: 0, ahir: 0, darphane: 0, sur: 0, kisla: 0 }
+                    buildings: { tarla: 0, kereste: 0, demirocagi: 0, ahir: 0, darphane: 0, sur: 0 }
                 };
             });
 
@@ -2797,7 +2822,7 @@
                 const isSelected = isMine && state.selectedCastleId === c.id;
                 const def = getCastleDefense(c);
                 const bCount = getCastleBuildingCount(c);
-                const myCoalitionArmy = p.army.length + (myAllyId ? state.houses[myAllyId].army.length : 0);
+                const myCoalitionArmy = getReadyUnits(meId).length + (myAllyId ? getReadyUnits(myAllyId).length : 0);
                 const canAttack = canAct && !isMine && !isMyAlly && !state.attackedThisTurn && myCoalitionArmy > 0;
 
                 const bSummary = Object.entries(c.buildings)
@@ -2847,7 +2872,7 @@
                             </div>
                             <div>
                                 <div class="text-[#9e8f78] text-[9px]">Ordu</div>
-                                <div class="font-bold text-emerald-300 mt-0.5">${owner.army.length}</div>
+                                <div class="font-bold text-emerald-300 mt-0.5" title="Hazır / Toplam Birlik">${getReadyUnits(owner.id).length}/${owner.army.length}</div>
                             </div>
                         </div>
 
@@ -2976,7 +3001,6 @@
             const meId = getMeId();
             const p = getMe();
             const up = getHouseUpkeep(meId);
-            const totalKisla = getCastlesOfHouse(meId).reduce((s, c) => s + c.buildings.kisla, 0);
             const canAct = isMyOnlineTurn();
 
             container.innerHTML = `
@@ -2990,7 +3014,7 @@
                     <p class="text-[10px] font-ui text-[#a89982]">
                         Her tur: Tüm birlikler <strong>-1E</strong>, Piyade <strong>-1D</strong>, Okçu <strong>-1O</strong>, Süvari <strong>-1H</strong> tüketir.
                     </p>
-                    ${totalKisla > 0 ? `<div class="text-[10px] font-ui text-emerald-300"><i class="fa-solid fa-dumbbell mr-1"></i>Kışla Bonusu: Yeni birlikler +${totalKisla} XP ile başlar!</div>` : ''}
+                    <div class="text-[10px] font-ui text-amber-200/90"><i class="fa-solid fa-arrow-up-right-dots mr-1"></i>Geç oyunda kaynak harcayarak birliklerine <strong>+1 XP</strong> talim yaptırabilirsin (Önceden basılan ve savaşan ordular pasif/Gazi XP avantajını korur).</div>
                     <div class="grid grid-cols-3 gap-2">
                         ${Object.values(UNIT_TYPES).map(ut => {
                             const afford = canAct && canAfford(p.res, ut.cost);
@@ -3008,7 +3032,7 @@
                 </div>
 
                 <div class="space-y-1.5">
-                    <h4 class="font-cinzel text-xs font-bold text-[#e5c16c]">MEVCUT ORDUN (${p.army.length} Birlik)</h4>
+                    <h4 class="font-cinzel text-xs font-bold text-[#e5c16c]">MEVCUT ORDUN (${p.army.length} Birlik • <span class="text-emerald-300">${getReadyUnits(meId).length} Hazır</span>)</h4>
                     ${p.army.length === 0
                         ? `<div class="text-xs font-ui text-amber-200/80 italic p-3 bg-[#140f17] rounded border border-[#322738]">Henüz birliğin yok. Yukarıdan Piyade, Okçu veya Süvari eğiterek ordunu kur!</div>`
                         : p.army.map(u => {
@@ -3024,7 +3048,10 @@
                                 <div class="p-2 rounded-lg border ${ut.bg} flex items-center justify-between gap-2">
                                     <div class="flex-1 min-w-0">
                                         <div class="flex items-center justify-between text-xs font-ui">
-                                            <span class="font-bold text-white"><i class="fa-solid ${ut.icon} ${ut.color} mr-1"></i>${ut.name}</span>
+                                            <span class="font-bold text-white flex items-center gap-1.5">
+                                                <span><i class="fa-solid ${ut.icon} ${ut.color} mr-1"></i>${ut.name}</span>
+                                                ${(u.restTurns || 0) > 0 ? `<span class="text-[9px] px-1.5 py-0.5 rounded bg-sky-950 border border-sky-500 text-sky-200 font-semibold"><i class="fa-solid fa-campground mr-0.5"></i>Dinleniyor (${u.restTurns}T)</span>` : ''}
+                                            </span>
                                             <span class="text-[#e5c16c] font-bold">Sv.${u.level} ${'★'.repeat(u.level)}</span>
                                         </div>
                                         <div class="w-full h-1.5 bg-black/50 rounded-full overflow-hidden mt-1">
@@ -3035,9 +3062,21 @@
                                             <span class="text-rose-300">Bakım: ${upItems.join(' ')}</span>
                                         </div>
                                     </div>
-                                    <button onclick="disbandUnit(${u.id})" ${canAct ? '' : 'disabled'} class="px-2 py-1 rounded bg-black/40 hover:bg-rose-950 border border-rose-800/70 text-[10px] font-ui text-rose-300 shrink-0">
-                                        Terhis
-                                    </button>
+                                    <div class="flex flex-col gap-1 shrink-0">
+                                        ${u.level < 3
+                                            ? (() => {
+                                                const canUp = canAct && canAfford(p.res, UNIT_XP_TRAIN_COST);
+                                                return `<button onclick="trainUnitXP(${u.id})" ${canUp ? '' : 'disabled'} title="${getMissingResText(p.res, UNIT_XP_TRAIN_COST)}"
+                                                    class="px-2 py-1 rounded bg-amber-950/80 hover:bg-amber-900 border border-[#e5c16c] text-[10px] font-ui font-bold text-[#f7df9e] disabled:opacity-35 disabled:cursor-not-allowed">
+                                                    <i class="fa-solid fa-plus mr-0.5"></i> 1 XP (${fmtCostShort(UNIT_XP_TRAIN_COST)})
+                                                </button>`;
+                                            })()
+                                            : `<span class="text-[9px] font-ui font-bold text-amber-300 text-center px-1">ELİT (+3)</span>`
+                                        }
+                                        <button onclick="disbandUnit(${u.id})" ${canAct ? '' : 'disabled'} class="px-2 py-0.5 rounded bg-black/40 hover:bg-rose-950 border border-rose-800/70 text-[10px] font-ui text-rose-300">
+                                            Terhis
+                                        </button>
+                                    </div>
                                 </div>
                             `;
                         }).join('')
@@ -3055,14 +3094,20 @@
         function renderCardsTab(container) {
             const p = getMe();
             const canAct = isMyOnlineTurn();
-            const handFull = p.hand.length >= MAX_HAND_SIZE;
-            const canDraw = canAct && !handFull && canAfford(p.res, UNIFIED_DRAW_COST);
+            const canDraw = canAct && canAfford(p.res, UNIFIED_DRAW_COST);
             const miss = getMissingResText(p.res, UNIFIED_DRAW_COST);
 
             const catBadges = {
-                entrika: { label: 'ENTRİKA', cls: 'bg-purple-950 text-purple-200 border-purple-500' },
-                arazi:   { label: 'ARAZİ',   cls: 'bg-emerald-950 text-emerald-200 border-emerald-500' },
-                kusatma: { label: 'KUŞATMA', cls: 'bg-rose-950 text-rose-200 border-rose-500' }
+                entrika:         { label: 'ENTRİKA',         cls: 'bg-purple-950 text-purple-200 border-purple-500' },
+                arazi:           { label: 'ARAZİ',           cls: 'bg-emerald-950 text-emerald-200 border-emerald-500' },
+                kusatma_saldiri: { label: 'KUŞATMA SALDIRI', cls: 'bg-rose-950 text-rose-200 border-rose-500' },
+                kusatma_savunma: { label: 'KALE SAVUNMA',    cls: 'bg-sky-950 text-sky-200 border-sky-500' }
+            };
+
+            const catHint = {
+                arazi:           'Arazi Savaşında hattın arkasına açık yerleştirilir.',
+                kusatma_saldiri: 'Kuşatmada sadece SALDIRAN taraf hattın arkasına açık yerleştirir.',
+                kusatma_savunma: 'Kuşatmada sadece SAVUNAN taraf hattın arkasına açık yerleştirir.'
             };
 
             const filteredHand = state.cardFilter === 'all'
@@ -3073,28 +3118,29 @@
                 <div class="bg-[#120d14] rounded-lg p-3 border border-[#6b4e1d] space-y-2">
                     <div class="flex items-center justify-between">
                         <h3 class="font-cinzel text-xs font-bold text-[#e5c16c] uppercase">Ortak Avantaj Destesi</h3>
-                        <span class="text-[11px] font-ui text-purple-200">El: ${p.hand.length}/${MAX_HAND_SIZE}</span>
+                        <span class="text-[11px] font-ui text-purple-200">El: ${p.hand.length} Kart (Sınırsız)</span>
                     </div>
                     <p class="text-[11px] font-ui text-[#a89982]">
-                        Tek havuzdan rastgele <strong>Entrika (%35)</strong>, <strong>Arazi (%35)</strong> veya <strong>Kuşatma (%30)</strong> kartı çek.
+                        Rastgele <strong>Entrika (%30)</strong>, <strong>Arazi (%25)</strong>, <strong>Kuşatma Saldırı (%25)</strong> veya <strong>Kale Savunma (%20)</strong> kartı çek.
                     </p>
                     <button onclick="drawFromUnifiedDeck()" ${canDraw ? '' : 'disabled'}
                         class="w-full baroque-btn baroque-btn-gold py-2.5 px-3 rounded-lg flex items-center justify-between text-xs">
                         <span><i class="fa-solid fa-sparkles mr-1.5"></i> Avantaj Kartı Çek</span>
                         <span class="font-ui text-[11px] bg-black/30 px-2 py-0.5 rounded">2A • 2E • 1O • 1D</span>
                     </button>
-                    ${(!canDraw && canAct && !handFull && miss) ? `<div class="text-[10px] font-ui text-rose-400 text-center">${miss}</div>` : ''}
+                    ${(!canDraw && canAct && miss) ? `<div class="text-[10px] font-ui text-rose-400 text-center">${miss}</div>` : ''}
                 </div>
 
-                <div class="flex items-center gap-1 font-ui text-[10px]">
+                <div class="grid grid-cols-5 gap-1 font-ui text-[9px]">
                     ${[
                         { id: 'all', label: `Tümü (${p.hand.length})` },
                         { id: 'entrika', label: `Entrika (${p.hand.filter(c => c.category === 'entrika').length})` },
                         { id: 'arazi', label: `Arazi (${p.hand.filter(c => c.category === 'arazi').length})` },
-                        { id: 'kusatma', label: `Kuşatma (${p.hand.filter(c => c.category === 'kusatma').length})` }
+                        { id: 'kusatma_saldiri', label: `Saldırı (${p.hand.filter(c => c.category === 'kusatma_saldiri').length})` },
+                        { id: 'kusatma_savunma', label: `Savunma (${p.hand.filter(c => c.category === 'kusatma_savunma').length})` }
                     ].map(f => `
                         <button onclick="setCardFilter('${f.id}')"
-                            class="flex-1 py-1 px-1 rounded border transition ${state.cardFilter === f.id ? 'bg-amber-950/80 border-[#e5c16c] text-[#f7df9e] font-bold' : 'bg-[#17111c] border-[#3d3020] text-[#a89982] hover:text-white'}">
+                            class="py-1 px-0.5 rounded border transition ${state.cardFilter === f.id ? 'bg-amber-950/80 border-[#e5c16c] text-[#f7df9e] font-bold' : 'bg-[#17111c] border-[#3d3020] text-[#a89982] hover:text-white'}">
                             ${f.label}
                         </button>
                     `).join('')}
@@ -3104,7 +3150,7 @@
                     ${filteredHand.length === 0
                         ? `<div class="text-xs font-ui text-[#8f816d] italic p-3 bg-[#140f17] rounded border border-[#322738]">Bu kategoride kart yok.</div>`
                         : filteredHand.map(c => {
-                            const b = catBadges[c.category];
+                            const b = catBadges[c.category] || catBadges.entrika;
                             return `
                                 <div class="p-2.5 rounded-lg bg-[#16101b] border border-[#4a3a22] space-y-1.5">
                                     <div class="flex items-center justify-between gap-2">
@@ -3116,7 +3162,7 @@
                                     <p class="text-[11px] font-ui text-[#cbbba0] leading-snug">${c.desc}</p>
                                     ${c.category === 'entrika'
                                         ? `<button onclick="openIntrigueTargetPicker('${c.uid}')" ${canAct ? '' : 'disabled'} class="w-full baroque-btn-purple py-1 rounded text-[11px]">Hedef Kale Seç &amp; Oyna</button>`
-                                        : `<div class="text-[10px] font-ui text-amber-300/80 italic">Sadece ${c.category === 'arazi' ? 'Arazi' : 'Kuşatma'} Savaşında oynanır.</div>`
+                                        : `<div class="text-[10px] font-ui text-amber-300/80 italic">${catHint[c.category] || ''}</div>`
                                     }
                                 </div>
                             `;
@@ -3586,15 +3632,30 @@
 
         function recruitUnit(type) {
             if (!isMyOnlineTurn()) return;
-            const meId = getMeId();
             const p = getMe();
             const ut = UNIT_TYPES[type];
             if (!canAfford(p.res, ut.cost)) return;
             payCost(p.res, ut.cost);
-            const startXP = getCastlesOfHouse(meId).reduce((s, c) => s + c.buildings.kisla, 0);
-            p.army.push(createUnit(type, startXP));
+            p.army.push(createUnit(type, 0));
             SFX.build();
-            addLog(`${p.name}: Yeni bir ${ut.name} (Sv.1${startXP ? `, ${startXP} XP` : ''}) orduya katıldı.`, 'normal');
+            addLog(`${p.name}: Yeni bir ${ut.name} (Sv.1) orduya katıldı.`, 'normal');
+            renderAll();
+        }
+
+        function trainUnitXP(unitId) {
+            if (!isMyOnlineTurn()) return;
+            const p = getMe();
+            const u = p.army.find(x => x.id === unitId);
+            if (!u || u.level >= 3) return;
+            if (!canAfford(p.res, UNIT_XP_TRAIN_COST)) return;
+            payCost(p.res, UNIT_XP_TRAIN_COST);
+            const oldLvl = u.level;
+            gainUnitXP(u, 1, false);
+            SFX.card();
+            if (u.level === oldLvl) {
+                const name = UNIT_TYPES[u.type].name;
+                showToast(`${name} talimle +1 XP kazandı (${u.xp} XP).`, 'info');
+            }
             renderAll();
         }
 
@@ -3613,7 +3674,7 @@
         function drawFromUnifiedDeck() {
             if (!isMyOnlineTurn()) return;
             const p = getMe();
-            if (p.hand.length >= MAX_HAND_SIZE || !canAfford(p.res, UNIFIED_DRAW_COST)) return;
+            if (!canAfford(p.res, UNIFIED_DRAW_COST)) return;
             payCost(p.res, UNIFIED_DRAW_COST);
             const card = drawWeightedCard(p);
             SFX.card();
@@ -3756,7 +3817,7 @@
         function openWagerModal(rivalId) {
             if (!isMyOnlineTurn()) return;
             const p = getMe();
-            if (state.attackedThisTurn || p.army.length === 0) return;
+            if (state.attackedThisTurn || getReadyUnits(getMeId()).length === 0) return;
             const rival = state.houses[rivalId];
             state.wagerDraft = {
                 rivalId,
@@ -3942,12 +4003,33 @@
             if (!isMyOnlineTurn()) return;
             const meId = getMeId();
             const myAllyId = getAllyOf(meId);
-            const myCoalitionArmy = state.houses[meId].army.length + (myAllyId ? state.houses[myAllyId].army.length : 0);
+            const myCoalitionArmy = getReadyUnits(meId).length + (myAllyId ? getReadyUnits(myAllyId).length : 0);
             if (state.attackedThisTurn || myCoalitionArmy === 0) return;
             const c = state.castles[castleId];
             if (!c || c.ownerId === meId || areAllied(meId, c.ownerId)) return;
             SFX.horn();
             openBattleModal(meId, c.ownerId, 'kusatma', castleId, null);
+        }
+
+        function getRequiredBattleCardCategory(b, forPlayer = true) {
+            if (b.battleType === 'arazi') return 'arazi';
+            const isAttacker = forPlayer ? b.playerIsAttacker : !b.playerIsAttacker;
+            return isAttacker ? 'kusatma_saldiri' : 'kusatma_savunma';
+        }
+
+        function assignEnemyOpenLaneCards(b) {
+            b.enemyLaneCards = [null, null, null];
+            const enemyHouse = state.houses[b.enemyId];
+            if (!enemyHouse || !enemyHouse.hand || enemyHouse.hand.length === 0) return;
+            const reqCat = getRequiredBattleCardCategory(b, false);
+            const compat = enemyHouse.hand.filter(c => c.category === reqCat);
+            if (compat.length === 0) return;
+            const card = compat[Math.floor(Math.random() * compat.length)];
+            const occupied = [0, 1, 2].filter(i => b.enemyLanes[i] !== null);
+            const targetIdx = occupied.length > 0
+                ? occupied[Math.floor(Math.random() * occupied.length)]
+                : Math.floor(Math.random() * 3);
+            b.enemyLaneCards[targetIdx] = card;
         }
 
         function openBattleModal(attackerId, defenderId, battleType, castleId = null, wager = null) {
@@ -3962,15 +4044,15 @@
             const activeEnemyAlly = (enemyAllyId && enemyAllyId !== meId) ? enemyAllyId : null;
 
             const playerPool = [];
-            state.houses[meId].army.forEach(u => playerPool.push({ ...u, ownerHouseId: meId }));
+            getReadyUnits(meId).forEach(u => playerPool.push({ ...u, ownerHouseId: meId }));
             if (activePlayerAlly) {
-                state.houses[activePlayerAlly].army.forEach(u => playerPool.push({ ...u, ownerHouseId: activePlayerAlly }));
+                getReadyUnits(activePlayerAlly).forEach(u => playerPool.push({ ...u, ownerHouseId: activePlayerAlly }));
             }
 
             const enemyPool = [];
-            state.houses[enemyId].army.forEach(u => enemyPool.push({ ...u, ownerHouseId: enemyId }));
+            getReadyUnits(enemyId).forEach(u => enemyPool.push({ ...u, ownerHouseId: enemyId }));
             if (activeEnemyAlly) {
-                state.houses[activeEnemyAlly].army.forEach(u => enemyPool.push({ ...u, ownerHouseId: activeEnemyAlly }));
+                getReadyUnits(activeEnemyAlly).forEach(u => enemyPool.push({ ...u, ownerHouseId: activeEnemyAlly }));
             }
 
             const shuffledEnemy = [...enemyPool].sort(() => Math.random() - 0.5);
@@ -3987,13 +4069,19 @@
                 playerLanes: [null, null, null],
                 lockedPlayerLanes: [false, false, false],
                 enemyLanes, enemyBackline,
+                playerLaneCards: [null, null, null],
+                enemyLaneCards: [null, null, null],
+                lockedPlayerCards: [false, false, false],
+                lockedEnemyCards: [false, false, false],
                 selectedUnitId: null, selectedCardUid: null,
-                activePlayedCard: null,
                 laneResults: [null, null, null],
                 deadPlayerIds: [], deadEnemyIds: [],
                 participatedPlayerIds: new Set(),
+                participatedEnemyIds: new Set(),
                 waveSummaryText: ''
             };
+
+            assignEnemyOpenLaneCards(state.battle);
 
             const modal = document.getElementById('battle-modal');
             modal.classList.remove('hidden'); modal.classList.add('flex');
@@ -4024,15 +4112,94 @@
             return `🎲${rollObj.final}`;
         }
 
-        function getTerrainRollMod(playedCard, unitType) {
-            if (!playedCard || !unitType) return null;
-            if (playedCard.id === 'dag'      && unitType === 'okcu')   return 'adv';
-            if (playedCard.id === 'sis'      && unitType === 'okcu')   return 'dis';
-            if (playedCard.id === 'ova'      && unitType === 'suvari') return 'adv';
-            if (playedCard.id === 'nehir'    && unitType === 'suvari') return 'dis';
-            if (playedCard.id === 'orman'    && unitType === 'piyade') return 'adv';
-            if (playedCard.id === 'bataklik' && unitType === 'piyade') return 'dis';
-            return null;
+        function combineRollMod(cur, next) {
+            if (!next) return cur;
+            if (!cur) return next;
+            if (cur !== next) return null; // Avantaj + Dezavantaj birbirini nötrler
+            return cur;
+        }
+
+        function applyLaneCardEffect(card, isOwnerPlayer, pUnit, eUnit, playerHasGarrison, enemyHasGarrison) {
+            const eff = { pBonus: 0, eBonus: 0, wallMod: 0, ignoreWall: false, pMod: null, eMod: null };
+            if (!card) return eff;
+
+            const ownUnit = isOwnerPlayer ? pUnit : eUnit;
+            const oppUnit = isOwnerPlayer ? eUnit : pUnit;
+            const ownHasGarrison = isOwnerPlayer ? playerHasGarrison : enemyHasGarrison;
+
+            const addOwn = (v) => { if (isOwnerPlayer) eff.pBonus += v; else eff.eBonus += v; };
+            const addOpp = (v) => { if (isOwnerPlayer) eff.eBonus += v; else eff.pBonus += v; };
+            const setOwnMod = (m) => { if (isOwnerPlayer) eff.pMod = combineRollMod(eff.pMod, m); else eff.eMod = combineRollMod(eff.eMod, m); };
+            const setOppMod = (m) => { if (isOwnerPlayer) eff.eMod = combineRollMod(eff.eMod, m); else eff.pMod = combineRollMod(eff.pMod, m); };
+
+            // Arazi Kartları (O hatta etki eder)
+            if (card.id === 'dag') {
+                if (pUnit && pUnit.type === 'okcu') eff.pMod = 'adv';
+                if (eUnit && eUnit.type === 'okcu') eff.eMod = 'adv';
+            } else if (card.id === 'sis') {
+                if (pUnit && pUnit.type === 'okcu') eff.pMod = 'dis';
+                if (eUnit && eUnit.type === 'okcu') eff.eMod = 'dis';
+            } else if (card.id === 'ova') {
+                if (pUnit && pUnit.type === 'suvari') eff.pMod = 'adv';
+                if (eUnit && eUnit.type === 'suvari') eff.eMod = 'adv';
+            } else if (card.id === 'nehir') {
+                if (pUnit && pUnit.type === 'suvari') eff.pMod = 'dis';
+                if (eUnit && eUnit.type === 'suvari') eff.eMod = 'dis';
+            } else if (card.id === 'orman') {
+                if (pUnit && pUnit.type === 'piyade') eff.pMod = 'adv';
+                if (eUnit && eUnit.type === 'piyade') eff.eMod = 'adv';
+            } else if (card.id === 'bataklik') {
+                if (pUnit && pUnit.type === 'piyade') eff.pMod = 'dis';
+                if (eUnit && eUnit.type === 'piyade') eff.eMod = 'dis';
+            } else if (card.id === 'pusu') {
+                addOwn(3);
+            } else if (card.id === 'kalkan_duvari') {
+                if (ownUnit && ownUnit.type === 'piyade') addOwn(3);
+            } else if (card.id === 'hucum_borusu') {
+                if (ownUnit && ownUnit.type === 'suvari') addOwn(3);
+            } else if (card.id === 'keskin_nisanci') {
+                if (ownUnit && ownUnit.type === 'okcu') addOwn(3);
+            }
+            // Kuşatma Saldırı Kartları
+            else if (card.id === 'kocbasi') {
+                eff.ignoreWall = true;
+                addOwn(1);
+            } else if (card.id === 'kusatma_kulesi') {
+                if (ownUnit && ownUnit.type === 'piyade') { addOwn(3); eff.ignoreWall = true; }
+            } else if (card.id === 'mancinik') {
+                addOwn(2); eff.wallMod -= 1;
+            } else if (card.id === 'tribuse') {
+                addOwn(3); eff.wallMod -= 2;
+            } else if (card.id === 'balista') {
+                if (ownUnit && ownUnit.type === 'okcu') addOwn(3);
+            } else if (card.id === 'alevli_oklar') {
+                addOwn(2); addOpp(-1);
+            } else if (card.id === 'lagimcilar') {
+                eff.ignoreWall = true; addOwn(2);
+            } else if (card.id === 'burc_merdiveni') {
+                addOwn(2); setOwnMod('adv');
+            }
+            // Kale Savunma Kartları
+            else if (card.id === 'kizgin_yag') {
+                addOpp(-3);
+            } else if (card.id === 'mazgal_okculari') {
+                if ((ownUnit && ownUnit.type === 'okcu') || ownHasGarrison) addOwn(3);
+            } else if (card.id === 'asma_kapi') {
+                eff.wallMod += 3;
+            } else if (card.id === 'hendek_kazik') {
+                if (oppUnit && (oppUnit.type === 'piyade' || oppUnit.type === 'suvari')) setOppMod('dis');
+            } else if (card.id === 'sur_atesi') {
+                addOpp(-2); addOwn(1);
+            } else if (card.id === 'kale_balistasi') {
+                addOpp(-2);
+                if ((ownUnit && ownUnit.type === 'okcu') || ownHasGarrison) addOwn(2);
+            } else if (card.id === 'kaya_yuvarlama') {
+                addOpp(oppUnit && oppUnit.type === 'piyade' ? -3 : -2);
+            } else if (card.id === 'son_direnis') {
+                addOwn(2); setOwnMod('adv');
+            }
+
+            return eff;
         }
 
         function renderBattleModal() {
@@ -4042,6 +4209,7 @@
             const myHouse = state.houses[b.playerId];
             const enemyHouse = state.houses[b.enemyId];
             const wallDef = (isSiege && castle) ? getCastleDefense(castle) : 0;
+            const reqPlayerCat = getRequiredBattleCardCategory(b, true);
 
             const pCoalitionName = b.activePlayerAlly
                 ? `${myHouse.name.replace('Hanedan ', '').toUpperCase()} + ${state.houses[b.activePlayerAlly].name.replace('Hanedan ', '').toUpperCase()}`
@@ -4074,16 +4242,11 @@
                 ? 'px-5 py-1.5 text-xs font-ui text-center border-b border-rose-900 bg-rose-950/50 text-rose-200'
                 : 'px-5 py-1.5 text-xs font-ui text-center border-b border-emerald-900 bg-emerald-950/40 text-emerald-200';
             strip.innerHTML = isSiege
-                ? `<strong>KUŞATMA:</strong> Boş savunma hatlarını <strong>Kale Garnizonu (1d6+${wallDef})</strong> savunur • Hatlar en az <strong>2-1</strong> kazanılıp surlar doldurulamazsa <strong>${castle.name}</strong> düşer!`
+                ? `<strong>KUŞATMA (${b.playerIsAttacker ? 'SALDIRAN' : 'SAVUNAN'}):</strong> Avantaj kartlarını hattın arkasına <strong>açık</strong> yerleştir; sadece o hatta etki eder • Hatlar en az <strong>2-1</strong> kazanılıp surlar doldurulamazsa <strong>${castle.name}</strong> düşer!`
                 : `<strong>ÖDÜL:</strong> Sen kazanırsan <em>${fmtRes(b.wager.playerWinsGets)}</em> • Rakip kazanırsan <em>${fmtRes(b.wager.rivalWinsGets)}</em>`;
 
             const activeCardStrip = document.getElementById('battle-active-card-strip');
-            if (b.activePlayedCard) {
-                activeCardStrip.classList.remove('hidden');
-                activeCardStrip.innerHTML = `<i class="fa-solid ${b.activePlayedCard.icon} mr-1.5 text-[#e5c16c]"></i> OYNANAN KART: <strong>${b.activePlayedCard.name}</strong> — ${b.activePlayedCard.desc}`;
-            } else {
-                activeCardStrip.classList.add('hidden');
-            }
+            activeCardStrip.classList.add('hidden');
 
             const roundBadge = document.getElementById('battle-round-badge');
             const enemyRemCount = b.enemyLanes.filter(Boolean).length + b.enemyBackline.length;
@@ -4094,10 +4257,13 @@
 
             const laneNames = ['SOL KANAT', 'MERKEZ', 'SAĞ KANAT'];
             const spied = enemyHouse.spiedNextBattle;
+            const canEdit = (b.phase === 'deploy' || b.phase === 'refill');
 
             document.getElementById('battle-lanes-grid').innerHTML = [0, 1, 2].map(idx => {
                 const eUnit = b.enemyLanes[idx];
                 const pUnit = b.playerLanes[idx];
+                const eCard = b.enemyLaneCards[idx];
+                const pCard = b.playerLaneCards[idx];
                 const res = b.laneResults[idx];
                 const isRevealed = res !== null;
                 const showEnemyInfo = isRevealed || spied;
@@ -4116,20 +4282,33 @@
                             ${res ? `<span class="text-[11px] font-ui font-bold ${res.winner === 'player' ? 'text-emerald-400' : (res.winner === 'enemy' ? 'text-rose-400' : 'text-amber-300')}">${res.winner === 'player' ? 'KAZANDIN' : (res.winner === 'enemy' ? 'KAYBETTİN' : 'BERABERE')}</span>` : ''}
                         </div>
 
+                        <!-- RAKİP AÇIK HAT AVANTAJ KARTI (HATTIN ARKASI) -->
+                        <div class="min-h-[38px] rounded-lg px-2 py-1.5 border text-[10px] font-ui flex items-center justify-between gap-1.5 ${eCard ? 'bg-rose-950/60 border-rose-500/80 text-rose-100' : 'bg-black/25 border-dashed border-zinc-800 text-zinc-600'}">
+                            ${eCard
+                                ? `<div class="min-w-0">
+                                     <div class="font-cinzel font-bold text-amber-200 truncate"><i class="fa-solid ${eCard.icon} mr-1 text-rose-300"></i>${eCard.name}</div>
+                                     <div class="text-[9px] text-rose-200/85 truncate" title="${eCard.desc}">${eCard.desc}</div>
+                                   </div>
+                                   <span class="text-[8px] px-1 py-0.5 rounded bg-black/40 border border-rose-500/60 shrink-0">AÇIK</span>`
+                                : `<span class="mx-auto text-[9px] italic">Rakip Hat Kartı Yok</span>`
+                            }
+                        </div>
+
+                        <!-- RAKİP BİRLİK -->
                         <div class="h-24 rounded-lg flex flex-col items-center justify-center p-2 text-center ${eUnit ? (showEnemyInfo ? 'bg-[#211529] border border-[#8a6d3b]' + (isRevealed ? ' animate-flip' : '') : 'card-back-pattern') : (enemyHasGarrison ? 'bg-[#28151d] border border-amber-600/80' : 'bg-black/30 border border-dashed border-zinc-700')}">
                             ${!eUnit
                                 ? (enemyHasGarrison
                                     ? `<i class="fa-solid fa-fort-awesome text-amber-400 text-xl mb-1"></i>
                                        <div class="font-cinzel text-xs font-bold text-amber-200">KALE GARNİZONU</div>
                                        ${isRevealed
-                                           ? `<div class="text-[10px] font-ui text-rose-200 mt-1">${fmtRollBadge(res.eRollObj)} + Sur(${res.eBonus}) = <strong class="text-sm text-white">${res.eTotal}</strong></div>`
+                                           ? `<div class="text-[10px] font-ui text-rose-200 mt-1">${fmtRollBadge(res.eRollObj)} + Bonus(${res.eBonus >= 0 ? '+' : ''}${res.eBonus}) = <strong class="text-sm text-white">${res.eTotal}</strong></div>`
                                            : `<span class="text-[10px] font-ui text-amber-300/85">Taban Savunma (1d6 + ${wallDef})</span>`}`
                                     : `<span class="text-xs font-ui text-zinc-500">Boş Hat</span>`)
                                 : (showEnemyInfo
                                     ? `<i class="fa-solid ${UNIT_TYPES[eUnit.type].icon} ${UNIT_TYPES[eUnit.type].color} text-xl mb-1"></i>
                                        <div class="font-cinzel text-xs font-bold text-white">${UNIT_TYPES[eUnit.type].name} <span class="text-[#e5c16c]">Sv.${eUnit.level}</span> ${eUnit.ownerHouseId !== b.enemyId ? '<span class="text-[9px] text-sky-300 font-ui">[Müt]</span>' : ''}</div>
                                        ${isRevealed
-                                           ? `<div class="text-[10px] font-ui text-rose-200 mt-1">${fmtRollBadge(res.eRollObj)} + Sv(${eUnit.level})${res.eClass ? ` + Sınıf(${res.eClass})` : ''}${res.eBonus !== 0 ? ` + Bonus(${res.eBonus > 0 ? '+' : ''}${res.eBonus})` : ''} = <strong class="text-sm text-white">${res.eTotal}</strong></div>`
+                                           ? `<div class="text-[10px] font-ui text-rose-200 mt-1">${fmtRollBadge(res.eRollObj)} + Sv(+${eUnit.level})${res.eClass ? ` + Sınıf(+${res.eClass})` : ''}${res.eBonus !== 0 ? ` + Bonus(${res.eBonus > 0 ? '+' : ''}${res.eBonus})` : ''} = <strong class="text-sm text-white">${res.eTotal}</strong></div>`
                                            : `<span class="text-[10px] font-ui text-purple-300"><i class="fa-solid fa-eye mr-1"></i>Casus Ağıyla Görüldü</span>`}`
                                     : `<i class="fa-solid fa-crown text-[#c9a252]/60 text-2xl mb-1"></i><span class="font-cinzel text-[11px] text-[#c9a252]">KAPALI BİRLİK</span>`)
                             }
@@ -4139,21 +4318,35 @@
                             <span class="h-px flex-1 bg-[#3a2d1d]"></span><span>VS</span><span class="h-px flex-1 bg-[#3a2d1d]"></span>
                         </div>
 
+                        <!-- OYUNCU BİRLİK -->
                         <div onclick="handleLaneClick(${idx})"
-                             class="h-24 rounded-lg flex flex-col items-center justify-center p-2 text-center transition ${((b.phase === 'deploy' || b.phase === 'refill') && !isLockedP) ? 'cursor-pointer hover:border-[#ffe08a]' : ''} ${pUnit ? UNIT_TYPES[pUnit.type].bg + ' border-2' : (playerHasGarrison ? 'bg-[#1a1826] border-2 border-dashed border-amber-500/80' : 'bg-black/40 border-2 border-dashed border-[#5c4520]')}">
+                             class="h-24 rounded-lg flex flex-col items-center justify-center p-2 text-center transition ${(canEdit && !isLockedP) ? 'cursor-pointer hover:border-[#ffe08a]' : ''} ${pUnit ? UNIT_TYPES[pUnit.type].bg + ' border-2' : (playerHasGarrison ? 'bg-[#1a1826] border-2 border-dashed border-amber-500/80' : 'bg-black/40 border-2 border-dashed border-[#5c4520]')}">
                             ${pUnit
                                 ? `<i class="fa-solid ${UNIT_TYPES[pUnit.type].icon} ${UNIT_TYPES[pUnit.type].color} text-xl mb-1"></i>
                                    <div class="font-cinzel text-xs font-bold text-white">${UNIT_TYPES[pUnit.type].name} <span class="text-[#e5c16c]">Sv.${pUnit.level}</span> ${pUnit.ownerHouseId !== b.playerId ? '<span class="text-[9px] text-sky-300 font-ui">[Müt]</span>' : ''}</div>
                                    ${res
-                                       ? `<div class="text-[10px] font-ui text-emerald-200 mt-1">${fmtRollBadge(res.pRollObj)} + Sv(${pUnit.level})${res.pClass ? ` + Sınıf(${res.pClass})` : ''}${res.pBonus !== 0 ? ` + Bonus(${res.pBonus > 0 ? '+' : ''}${res.pBonus})` : ''} = <strong class="text-sm text-white">${res.pTotal}</strong></div>`
+                                       ? `<div class="text-[10px] font-ui text-emerald-200 mt-1">${fmtRollBadge(res.pRollObj)} + Sv(+${pUnit.level})${res.pClass ? ` + Sınıf(+${res.pClass})` : ''}${res.pBonus !== 0 ? ` + Bonus(${res.pBonus > 0 ? '+' : ''}${res.pBonus})` : ''} = <strong class="text-sm text-white">${res.pTotal}</strong></div>`
                                        : `<span class="text-[10px] font-ui ${isLockedP ? 'text-emerald-300 font-semibold' : 'text-[#cbbba0]'} mt-0.5">${isLockedP ? 'Hatta Sağ Kaldı' : 'Kaldırmak için tıkla'}</span>`}`
                                 : (playerHasGarrison
                                     ? `<i class="fa-solid fa-fort-awesome text-amber-400 text-lg mb-0.5"></i>
                                        <div class="font-cinzel text-[11px] font-bold text-amber-200">KALE GARNİZONU (1d6+${wallDef})</div>
                                        ${res
-                                           ? `<div class="text-[10px] font-ui text-emerald-200 mt-0.5">${fmtRollBadge(res.pRollObj)} + Sur(${res.pBonus}) = <strong class="text-sm text-white">${res.pTotal}</strong></div>`
+                                           ? `<div class="text-[10px] font-ui text-emerald-200 mt-0.5">${fmtRollBadge(res.pRollObj)} + Bonus(${res.pBonus >= 0 ? '+' : ''}${res.pBonus}) = <strong class="text-sm text-white">${res.pTotal}</strong></div>`
                                            : `<span class="text-[10px] font-ui text-[#cbbba0]">Birlik yerleştirmek için tıkla</span>`}`
                                     : `<i class="fa-solid fa-plus text-[#7a6338] text-lg mb-1"></i><span class="text-[11px] font-ui text-[#9e8f78]">Birlik Yerleştir</span>`)
+                            }
+                        </div>
+
+                        <!-- OYUNCU AÇIK HAT AVANTAJ KARTI SLOTU (HATTIN ARKASI) -->
+                        <div onclick="handleLaneCardClick(${idx})"
+                             class="min-h-[42px] rounded-lg px-2 py-1.5 border text-[10px] font-ui flex items-center justify-between gap-1.5 transition ${canEdit ? 'cursor-pointer hover:border-[#ffe08a]' : ''} ${pCard ? 'bg-amber-950/60 border-[#e5c16c] text-amber-100' : 'bg-black/35 border-dashed border-[#5c4520] text-[#9e8f78]'}">
+                            ${pCard
+                                ? `<div class="min-w-0">
+                                     <div class="font-cinzel font-bold text-[#f7df9e] truncate"><i class="fa-solid ${pCard.icon} mr-1 text-amber-400"></i>${pCard.name}</div>
+                                     <div class="text-[9px] text-amber-200/85 truncate" title="${pCard.desc}">${pCard.desc}</div>
+                                   </div>
+                                   <span class="text-[8px] px-1 py-0.5 rounded bg-black/40 border ${b.lockedPlayerCards[idx] ? 'border-rose-500 text-rose-300' : 'border-amber-500/70'} shrink-0">${canEdit ? (b.lockedPlayerCards[idx] ? 'YOK ET' : 'KALDIR') : 'AÇIK'}</span>`
+                                : `<span class="mx-auto text-[10px]"><i class="fa-solid fa-layer-group mr-1 text-[#b58c3d]"></i>Hat Kartı Yerleştir (Açık)</span>`
                             }
                         </div>
                     </div>
@@ -4161,7 +4354,7 @@
             }).join('');
 
             const controlsArea = document.getElementById('battle-controls-area');
-            if (b.phase === 'deploy' || b.phase === 'refill') {
+            if (canEdit) {
                 controlsArea.classList.remove('hidden');
                 const avail = getAvailableBattleUnits();
                 document.getElementById('battle-pool-count').textContent = `Yedek: ${avail.length} Birlik`;
@@ -4183,22 +4376,36 @@
                         `;
                     }).join('');
 
-                document.getElementById('battle-card-hint').textContent = isSiege ? 'Sadece Kuşatma Kartları Aktif' : 'Sadece Arazi Kartları Aktif';
-                const combatCards = myHouse.hand.filter(c => c.category === 'arazi' || c.category === 'kusatma');
+                const hintText = reqPlayerCat === 'arazi'
+                    ? 'Sadece Arazi Kartları Aktif — Seç & Hat Arkasına Koy'
+                    : (reqPlayerCat === 'kusatma_saldiri'
+                        ? 'Sadece Kuşatma Saldırı Kartları Aktif — Seç & Hat Arkasına Koy'
+                        : 'Sadece Kale Savunma Kartları Aktif — Kuşatma Aletleri Kilitli!');
+                document.getElementById('battle-card-hint').textContent = hintText;
+
+                const placedUids = b.playerLaneCards.filter(Boolean).map(c => c.uid);
+                const combatCards = myHouse.hand.filter(c =>
+                    (c.category === 'arazi' || c.category === 'kusatma_saldiri' || c.category === 'kusatma_savunma') &&
+                    !placedUids.includes(c.uid)
+                );
+
                 document.getElementById('battle-cards-list').innerHTML = combatCards.length === 0
-                    ? `<span class="text-xs font-ui text-[#8f816d] italic">Elinde savaş kartı yok.</span>`
+                    ? `<span class="text-xs font-ui text-[#8f816d] italic">Elde yerleştirilecek savaş kartı yok.</span>`
                     : combatCards.map(c => {
-                        const compatible = (c.category === b.battleType);
+                        const compatible = (c.category === reqPlayerCat);
                         const sel = b.selectedCardUid === c.uid;
-                        const badgeCls = c.category === 'arazi' ? 'border-emerald-600 bg-emerald-950/60' : 'border-rose-600 bg-rose-950/60';
+                        const badgeCls = c.category === 'arazi'
+                            ? 'border-emerald-600 bg-emerald-950/60'
+                            : (c.category === 'kusatma_saldiri' ? 'border-rose-600 bg-rose-950/60' : 'border-sky-600 bg-sky-950/60');
                         return `
                             <button onclick="toggleBattleCard('${c.uid}')" ${compatible ? '' : 'disabled'}
-                                class="px-2.5 py-1.5 rounded border text-left text-[11px] font-ui transition ${badgeCls} ${sel ? 'ring-2 ring-[#ffe08a]' : ''} ${compatible ? 'cursor-pointer hover:brightness-125' : 'opacity-35 cursor-not-allowed grayscale'}">
+                                class="px-2.5 py-1.5 rounded border text-left text-[11px] font-ui transition ${badgeCls} ${sel ? 'ring-2 ring-[#ffe08a]' : ''} ${compatible ? 'cursor-pointer hover:brightness-125' : 'opacity-35 cursor-not-allowed grayscale'}"
+                                title="${compatible ? c.desc : 'Bu savaş rolünde kullanılamaz!'}">
                                 <div class="font-cinzel font-bold text-white flex items-center gap-1">
                                     ${compatible ? `<i class="fa-solid ${c.icon} text-[#e5c16c]"></i>` : `<i class="fa-solid fa-lock text-zinc-400"></i>`}
                                     ${c.name}
                                 </div>
-                                <div class="text-[10px] text-[#d6c7ad] truncate max-w-[180px]">${c.desc}</div>
+                                <div class="text-[10px] text-[#d6c7ad] truncate max-w-[190px]">${c.desc}</div>
                             </button>
                         `;
                     }).join('');
@@ -4210,7 +4417,7 @@
             const banner = document.getElementById('battle-status-banner');
             banner.classList.add('hidden');
 
-            if (b.phase === 'deploy' || b.phase === 'refill') {
+            if (canEdit) {
                 if (b.phase === 'refill' && b.waveSummaryText) {
                     banner.classList.remove('hidden');
                     banner.className = 'rounded-lg p-2.5 text-center border font-ui text-xs md:text-sm bg-amber-950/60 border-amber-500 text-amber-200';
@@ -4245,6 +4452,37 @@
 
         function selectBattleUnit(uid) { SFX.click(); state.battle.selectedUnitId = (state.battle.selectedUnitId === uid) ? null : uid; renderBattleModal(); }
         function toggleBattleCard(uid) { SFX.card(); state.battle.selectedCardUid = (state.battle.selectedCardUid === uid) ? null : uid; renderBattleModal(); }
+
+        function handleLaneCardClick(idx) {
+            const b = state.battle;
+            if (b.phase !== 'deploy' && b.phase !== 'refill') return;
+            if (b.playerLaneCards[idx]) {
+                SFX.click();
+                if (b.lockedPlayerCards[idx]) {
+                    const destroyed = b.playerLaneCards[idx];
+                    b.playerLaneCards[idx] = null;
+                    b.lockedPlayerCards[idx] = false;
+                    showToast(`"${destroyed.name}" yok edildi; bu hatta yeni kart oynayabilirsin.`, 'info');
+                } else {
+                    b.playerLaneCards[idx] = null;
+                }
+                renderBattleModal();
+                return;
+            }
+            const myHouse = state.houses[b.playerId];
+            const reqCat = getRequiredBattleCardCategory(b, true);
+            const placedUids = b.playerLaneCards.filter(Boolean).map(c => c.uid);
+            const availCards = myHouse.hand.filter(c => c.category === reqCat && !placedUids.includes(c.uid));
+            const card = availCards.find(c => c.uid === b.selectedCardUid) || availCards[0];
+            if (!card) {
+                showToast('Bu savaş rolüne uygun elinde kart yok!', 'info');
+                return;
+            }
+            SFX.card();
+            b.playerLaneCards[idx] = card;
+            b.selectedCardUid = null;
+            renderBattleModal();
+        }
 
         function getAvailableBattleUnits() {
             const b = state.battle;
@@ -4285,27 +4523,32 @@
         async function startBattleResolution() {
             const b = state.battle;
             const myHouse = state.houses[b.playerId];
+            const enemyHouse = state.houses[b.enemyId];
             b.phase = 'resolving';
             b.laneResults = [null, null, null];
             const isSiege = (b.battleType === 'kusatma');
             const castle = b.castleId ? state.castles[b.castleId] : null;
-            let wallDef = (isSiege && castle) ? getCastleDefense(castle) : 0;
+            const baseWallDef = (isSiege && castle) ? getCastleDefense(castle) : 0;
 
             b.playerLanes.filter(Boolean).forEach(u => b.participatedPlayerIds.add(u.id));
+            b.enemyLanes.filter(Boolean).forEach(u => b.participatedEnemyIds.add(u.id));
 
-            let playedCard = null;
-            if (b.selectedCardUid) {
-                const idx = myHouse.hand.findIndex(c => c.uid === b.selectedCardUid);
-                if (idx !== -1) playedCard = myHouse.hand.splice(idx, 1)[0];
-                b.selectedCardUid = null;
-            }
-            b.activePlayedCard = playedCard;
-
-            if (playedCard && b.playerIsAttacker) {
-                if (playedCard.id === 'kocbasi') wallDef = 0;
-                else if (playedCard.id === 'mancinik') wallDef = Math.max(0, wallDef - 1);
-                else if (playedCard.id === 'tribuse') wallDef = Math.max(0, wallDef - 2);
-            }
+            // Yeni yerleştirilen açık hat kartlarını ellerden tüket ve savaş boyunca kilitle
+            [0, 1, 2].forEach(idx => {
+                const pc = b.playerLaneCards[idx];
+                if (pc && !b.lockedPlayerCards[idx]) {
+                    const i = myHouse.hand.findIndex(x => x.uid === pc.uid);
+                    if (i !== -1) myHouse.hand.splice(i, 1);
+                    b.lockedPlayerCards[idx] = true;
+                }
+                const ec = b.enemyLaneCards[idx];
+                if (ec && !b.lockedEnemyCards[idx]) {
+                    const i = enemyHouse.hand.findIndex(x => x.uid === ec.uid);
+                    if (i !== -1) enemyHouse.hand.splice(i, 1);
+                    b.lockedEnemyCards[idx] = true;
+                }
+            });
+            b.selectedCardUid = null;
 
             const activeBuff = b.wave === 1 ? (myHouse.nextBattleBuff || 0) : 0;
             if (b.wave === 1 && myHouse.nextBattleBuff > 0) myHouse.nextBattleBuff = 0;
@@ -4322,31 +4565,35 @@
                 SFX.dice();
                 const pUnit = b.playerLanes[idx];
                 const eUnit = b.enemyLanes[idx];
+                const pCard = b.playerLaneCards[idx];
+                const eCard = b.enemyLaneCards[idx];
 
                 const enemyHasGarrison = isSiege && b.playerIsAttacker && !eUnit;
                 const playerHasGarrison = isSiege && !b.playerIsAttacker && !pUnit;
 
-                const ignoreWallHere = playedCard && b.playerIsAttacker && (
-                    (playedCard.id === 'sol_burc' && idx === 0) ||
-                    (playedCard.id === 'sag_burc' && idx === 2)
-                );
-                const effWallHere = ignoreWallHere ? 0 : wallDef;
+                const pEff = applyLaneCardEffect(pCard, true, pUnit, eUnit, playerHasGarrison, enemyHasGarrison);
+                const eEff = applyLaneCardEffect(eCard, false, pUnit, eUnit, playerHasGarrison, enemyHasGarrison);
+
+                const ignoreWallHere = pEff.ignoreWall || eEff.ignoreWall;
+                const effWallHere = ignoreWallHere ? 0 : Math.max(0, baseWallDef + pEff.wallMod + eEff.wallMod);
 
                 if (!pUnit && !playerHasGarrison && !eUnit && !enemyHasGarrison) {
                     b.laneResults[idx] = { winner: 'draw', pRollObj: null, eRollObj: null, pTotal: 0, eTotal: 0, pClass: 0, eClass: 0, pBonus: 0, eBonus: 0 };
                 } else if ((pUnit || playerHasGarrison) && !eUnit && !enemyHasGarrison) {
                     const pRollObj = { final: 6, r1: 6, r2: null, mod: null };
-                    const pTotal = 6 + (pUnit ? pUnit.level : effWallHere);
-                    b.laneResults[idx] = { winner: 'player', pRollObj, eRollObj: null, pTotal, eTotal: 0, pClass: 0, eClass: 0, pBonus: pUnit ? 0 : effWallHere, eBonus: 0 };
+                    const pBonus = (pUnit ? 0 : effWallHere) + pEff.pBonus + eEff.pBonus;
+                    const pTotal = 6 + (pUnit ? pUnit.level : 0) + pBonus;
+                    b.laneResults[idx] = { winner: 'player', pRollObj, eRollObj: null, pTotal, eTotal: 0, pClass: 0, eClass: 0, pBonus, eBonus: 0 };
                     wavePlayerWins++;
                 } else if (!pUnit && !playerHasGarrison && (eUnit || enemyHasGarrison)) {
                     const eRollObj = { final: 6, r1: 6, r2: null, mod: null };
-                    const eTotal = 6 + (eUnit ? eUnit.level : effWallHere);
-                    b.laneResults[idx] = { winner: 'enemy', pRollObj: null, eRollObj, pTotal: 0, eTotal, pClass: 0, eClass: 0, pBonus: 0, eBonus: eUnit ? 0 : effWallHere, eBonus: eUnit ? 0 : effWallHere };
+                    const eBonus = (eUnit ? 0 : effWallHere) + pEff.eBonus + eEff.eBonus;
+                    const eTotal = 6 + (eUnit ? eUnit.level : 0) + eBonus;
+                    b.laneResults[idx] = { winner: 'enemy', pRollObj: null, eRollObj, pTotal: 0, eTotal, pClass: 0, eClass: 0, pBonus: 0, eBonus };
                     waveEnemyWins++;
                 } else {
-                    const pMod = pUnit ? getTerrainRollMod(playedCard, pUnit.type) : null;
-                    const eMod = eUnit ? getTerrainRollMod(playedCard, eUnit.type) : null;
+                    const pMod = combineRollMod(pEff.pMod, eEff.pMod);
+                    const eMod = combineRollMod(pEff.eMod, eEff.eMod);
                     const pRollObj = rollD6WithMod(pMod);
                     const eRollObj = rollD6WithMod(eMod);
 
@@ -4356,31 +4603,11 @@
                         else if (UNIT_TYPES[eUnit.type].beats === pUnit.type) eClass = 2;
                     }
 
-                    let pBonus = activeBuff + (playerHasGarrison ? effWallHere : 0);
-                    let eBonus = (enemyHasGarrison ? effWallHere : 0);
+                    let pBonus = activeBuff + pEff.pBonus + eEff.pBonus;
+                    let eBonus = pEff.eBonus + eEff.eBonus;
 
-                    if (isSiege && !b.playerIsAttacker && pUnit) pBonus += effWallHere;
-                    if (isSiege && b.playerIsAttacker && eUnit) eBonus += effWallHere;
-
-                    if (playedCard) {
-                        if (playedCard.id === 'sol_kusatma' && idx === 0) pBonus += 3;
-                        if (playedCard.id === 'sag_cevirme' && idx === 2) pBonus += 3;
-                        if (playedCard.id === 'cift_kanat' && (idx === 0 || idx === 2)) pBonus += 2;
-                        if (playedCard.id === 'pusu' && idx === 1) pBonus += 2;
-                        if (playedCard.id === 'savas_borusu') pBonus += 1;
-                        if (playedCard.id === 'kusatma_kulesi' && pUnit && pUnit.type === 'piyade') pBonus += 2;
-                        if (playedCard.id === 'mancinik' && (idx === 0 || idx === 1)) pBonus += 2;
-                        if (playedCard.id === 'tribuse') pBonus += 1;
-                        if (playedCard.id === 'balista') {
-                            if (pUnit && pUnit.type === 'okcu') pBonus += 2;
-                            if (idx === 0 || idx === 2) pBonus += 1;
-                        }
-                        if (playedCard.id === 'sol_burc' && idx === 0) pBonus += 3;
-                        if (playedCard.id === 'sag_burc' && idx === 2) pBonus += 3;
-                        if (playedCard.id === 'cifte_kanat_kusatma' && (idx === 0 || idx === 2)) pBonus += 2;
-                        if (playedCard.id === 'alevli_oklar' && idx === 1) { pBonus += 2; eBonus -= 1; }
-                        if (playedCard.id === 'lagimcilar' && idx === 1) pBonus += 3;
-                    }
+                    if (isSiege && !b.playerIsAttacker) pBonus += effWallHere;
+                    if (isSiege && b.playerIsAttacker) eBonus += effWallHere;
 
                     const pTotal = pRollObj.final + (pUnit ? pUnit.level : 0) + pClass + pBonus;
                     const eTotal = eRollObj.final + (eUnit ? eUnit.level : 0) + eClass + eBonus;
@@ -4468,8 +4695,7 @@
 
             b.wave += 1;
             b.phase = 'refill';
-            b.activePlayedCard = null;
-            b.waveSummaryText = `${b.wave - 1}. Dalga bitti (Sen ${wavePlayerWins} - ${waveEnemyWins} Rakip). Boş hatlara yedek birlik sür ve ${b.wave}. dalgayı başlat!`;
+            b.waveSummaryText = `${b.wave - 1}. Dalga bitti (Sen ${wavePlayerWins} - ${waveEnemyWins} Rakip). Arka hattaki kartların savaş boyunca kalır; istersen tıklayıp yok ederek yerine yeni kart koyabilirsin.`;
             renderBattleModal();
         }
 
@@ -4493,15 +4719,20 @@
             removeDead(b.enemyId, b.deadEnemyIds);
             if (b.activeEnemyAlly) removeDead(b.activeEnemyAlly, b.deadEnemyIds);
 
-            // Sağ kalan ve savaşan birliklere +1 Gazi XP ver
-            const grantSurvivorXP = (houseId) => {
+            // Sağ kalan ve savaşan birliklere +3 Gazi XP ve 2 Tur dinlenme (yorgunluk) ver
+            const applyPostBattleToSurvivors = (houseId, idSet, grantXP) => {
                 if (!houseId || !state.houses[houseId]) return;
                 state.houses[houseId].army.forEach(u => {
-                    if (b.participatedPlayerIds.has(u.id)) gainUnitXP(u, 1, false);
+                    if (idSet.has(u.id)) {
+                        u.restTurns = 2;
+                        if (grantXP) gainUnitXP(u, 3, false);
+                    }
                 });
             };
-            grantSurvivorXP(b.playerId);
-            if (b.activePlayerAlly) grantSurvivorXP(b.activePlayerAlly);
+            applyPostBattleToSurvivors(b.playerId, b.participatedPlayerIds, true);
+            if (b.activePlayerAlly) applyPostBattleToSurvivors(b.activePlayerAlly, b.participatedPlayerIds, true);
+            applyPostBattleToSurvivors(b.enemyId, b.participatedEnemyIds, false);
+            if (b.activeEnemyAlly) applyPostBattleToSurvivors(b.activeEnemyAlly, b.participatedEnemyIds, false);
 
             if (b.playerIsAttacker) state.attackedThisTurn = true;
 
@@ -4644,6 +4875,7 @@
                 } else if (state.gameMode === 'online') {
                     getCastlesOfHouse(nextHumanId).forEach(c => { if (c.shakenTurns > 0) c.shakenTurns--; });
                     applyTurnEconomyAndUpkeep(nextHumanId, false);
+                    tickHouseRestTurns(nextHumanId);
                     state.houses[nextHumanId].army.forEach(u => gainUnitXP(u, 1, true));
                     renderAll();
                     if (window.CloudMP) {
@@ -4690,6 +4922,7 @@
             } else {
                 getCastlesOfHouse(firstHumanId).forEach(c => { if (c.shakenTurns > 0) c.shakenTurns--; });
                 applyTurnEconomyAndUpkeep(firstHumanId, state.gameMode === 'single');
+                tickHouseRestTurns(firstHumanId);
                 state.houses[firstHumanId].army.forEach(u => gainUnitXP(u, 1, false));
                 renderAll();
 
@@ -4712,6 +4945,7 @@
 
                 getCastlesOfHouse(ai.id).forEach(c => { if (c.shakenTurns > 0) c.shakenTurns--; });
                 applyTurnEconomyAndUpkeep(ai.id, false);
+                tickHouseRestTurns(ai.id);
                 ai.army.forEach(u => gainUnitXP(u, 1, true));
 
                 // 1. Bina inşası
@@ -4760,7 +4994,7 @@
                                 openIncomingTradeModal(ai.id, { gold: 2 }, { wood: 2 });
                             });
                             if (state.sessionId !== mySession) return;
-                        } else if (state.turn >= 4 && ai.army.length >= 3 && roll > 0.90) {
+                        } else if (state.turn >= 4 && getReadyUnits(ai.id).length >= 3 && roll > 0.90) {
                             const myCastles = getCastlesOfHouse(meId);
                             if (myCastles.length > 0) {
                                 const targetC = myCastles[Math.floor(Math.random() * myCastles.length)];
